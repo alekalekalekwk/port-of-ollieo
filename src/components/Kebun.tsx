@@ -392,15 +392,10 @@ export default function Kebun() {
 
   return (
     <section id="kebun" className="kebun" aria-labelledby="kebun-title">
-      <div className="section-head">
-        <h2 id="kebun-title" className="pixel-title">
-          Kebun
-        </h2>
-        <p className="hand-note">
-          buket bunga 3D dari karakter ASCII, bentuknya dihitung pakai Python. scroll pelan buat ngerangkainya,
-          abis itu geser buat muter, klik buat nutup atau buka.
-        </p>
-      </div>
+      {/* judulnya ga ditampilin, cuma buat pembaca layar */}
+      <h2 id="kebun-title" className="sr-only">
+        Kebun: buket bunga 3D
+      </h2>
       <div className="kebun-stage" ref={stage}>
         <button type="button" className="kebun-toggle" onClick={() => toggleRef.current()} disabled={!ready}>
           {open ? 'Tutup bunganya' : 'Buka bunganya'}

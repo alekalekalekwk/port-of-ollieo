@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { projects } from '@/data/site';
+import { projectId, projects } from '@/data/site';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -45,6 +45,7 @@ export default function Arsip() {
         {projects.map((p, i) => (
           <li
             key={p.title}
+            id={projectId(p.title)}
             className="folder"
             data-ink={p.ink}
             style={{ '--i': i } as React.CSSProperties}

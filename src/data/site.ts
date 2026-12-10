@@ -2,6 +2,9 @@
 
 export type Ink = 'blue' | 'pink' | 'green' | 'orange' | 'yellow';
 
+// id anchor buat tiap project, dipakai Arsip dan Rapor
+export const projectId = (title: string) => `project-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
 export const site = {
   name: 'Prabu Alexandria',
   role: 'Developer web dan game',
@@ -81,17 +84,45 @@ export const projects: {
   },
 ];
 
-export const tools: [string, string][] = [
-  ['Laravel', '3 project'],
-  ['Blender', 'karakter game'],
-  ['Next.js', 'situs ini'],
-  ['Roblox Studio', 'dunia game'],
-  ['Luau', 'mekanik game'],
-  ['Figma', 'coret-coret UI'],
-  ['Git', 'nyimpen kode'],
-  ['PHP', 'backend'],
-  ['CSS', 'tata letak'],
-  ['JavaScript', 'interaksi'],
-  ['SQL', 'basis data'],
-  ['Tailwind', 'styling cepat'],
-];
+// Rapor: tiap bidang skill, alatnya, apa yang udah bisa dibikin, dan project buktinya.
+// "bukti" harus sama persis dengan judul di projects, atau 'Situs ini'.
+export const rapor: {
+  tahun: number;
+  rows: { bidang: string; ink: Ink; alat: string[]; capaian: string; bukti: string[] }[];
+  catatan: string;
+  stempel: string;
+} = {
+  tahun: 2026,
+  rows: [
+    {
+      bidang: 'Web app',
+      ink: 'yellow',
+      alat: ['Laravel', 'PHP', 'SQL', 'JavaScript', 'Tailwind'],
+      capaian: 'Bisa bikin aplikasi web dari database sampai tampilan: login, pemesanan, chat, dan dashboard.',
+      bukti: ['AsistenSPMB', 'SchoolCanteen', 'PlantPulse'],
+    },
+    {
+      bidang: 'Game Roblox',
+      ink: 'green',
+      alat: ['Roblox Studio', 'Luau'],
+      capaian: 'Bisa ngerakit map dan nulis mekanik game sendiri, dari aturan main sampai interaksi objek.',
+      bukti: ['Dunia Roblox'],
+    },
+    {
+      bidang: 'Model 3D',
+      ink: 'pink',
+      alat: ['Blender'],
+      capaian: 'Bisa bikin karakter dan aset game sendiri, terus dipasang langsung di Roblox.',
+      bukti: ['Dunia Roblox'],
+    },
+    {
+      bidang: 'Desain UI',
+      ink: 'blue',
+      alat: ['Figma', 'CSS', 'Next.js'],
+      capaian: 'Bisa nyusun tampilan dari coretan sampai jadi situs yang hidup, termasuk animasinya.',
+      bukti: ['Situs ini'],
+    },
+  ],
+  catatan: 'Rajin bikin project sendiri dari masalah kecil di sekitarnya. Pertahankan, tapi jangan lupa tidur.',
+  stempel: 'Naik kelas',
+};

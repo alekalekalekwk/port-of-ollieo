@@ -7,7 +7,7 @@ const tabs = [
   { id: 'beranda', label: 'Beranda' },
   { id: 'tentang', label: 'Tentang' },
   { id: 'arsip', label: 'Arsip' },
-  { id: 'laci', label: 'Laci' },
+  { id: 'rapor', label: 'Rapor' },
   { id: 'kebun', label: 'Kebun' },
 ];
 
