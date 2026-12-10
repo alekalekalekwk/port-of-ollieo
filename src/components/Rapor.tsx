@@ -65,7 +65,7 @@ export default function Rapor() {
             <h2 id="rapor-title" className="pixel-title">
               Rapor
             </h2>
-            <p className="rapor-sub">Laporan hasil belajar sendiri, tanpa nilai angka</p>
+            <p className="rapor-sub">Laporan hasil belajar sendiri</p>
           </div>
           <dl className="rapor-id">
             <div>

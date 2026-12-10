@@ -92,7 +92,7 @@ export default function Hero() {
             {site.status}
           </p>
           <p className="hero-line">
-            {site.role} di {site.city}. Bikin aplikasi buat sekolah, dashboard kecil, sampai dunia game.
+            {site.role} di {site.city}. Lagi sibuk nambahin fitur AsistenSPMB.
           </p>
           <a className="btn" href="#kontak">
             Ajak ngobrol

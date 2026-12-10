@@ -5,11 +5,11 @@ export default function Kontak() {
     <>
       <section id="kontak" className="kontak" aria-labelledby="kontak-title">
         <div className="postit">
-          <p className="hand-note">ayo bikin sesuatu bareng</p>
+          <p className="hand-note">punya ide atau mau ngajak magang?</p>
           <h2 id="kontak-title" className="pixel-title">
             Kontak
           </h2>
-          <p>Project, magang, atau sekadar ngobrolin game. Gua balas dalam dua hari.</p>
+          <p>Project, magang, atau sekadar ngobrolin game. Biasanya gua balas dalam dua hari.</p>
           <a className="btn" href={`mailto:${site.email}`}>
             Kirim email ke {site.email}
           </a>

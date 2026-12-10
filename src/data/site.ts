@@ -22,7 +22,7 @@ export const site = {
 
 export const about = {
   text: 'Gua suka bikin hal yang kepake beneran: aplikasi buat sekolah, dashboard kecil, sampai dunia game di Roblox. Kebanyakan berawal dari masalah sepele di sekitar gua, terus kebablasan jadi project.',
-  highlight: 'Gua bikin web dan game yang kerasa dibuat manusia, bukan dicetak dari template.',
+  highlight: 'Gua bikin web dan game buat orang-orang di sekitar gua: teman sekelas, guru, sama pemain Roblox.',
   skills: [
     { label: 'Web app', ink: 'yellow' },
     { label: 'Game Roblox', ink: 'green' },
@@ -56,7 +56,7 @@ export const projects: {
     title: 'SchoolCanteen',
     year: 2026,
     kind: 'Web',
-    blurb: 'Pesan makanan kantin dari kelas, ambil pas istirahat. Antrean jadi lebih pendek.',
+    blurb: 'Pesan makanan kantin dari kelas, tinggal ambil pas istirahat.',
     tags: ['Sekolah', 'Pemesanan'],
     img: '',
     href: 'https://github.com/alekalekalekwk',
@@ -98,14 +98,14 @@ export const rapor: {
       bidang: 'Web app',
       ink: 'yellow',
       alat: ['Laravel', 'PHP', 'SQL', 'JavaScript', 'Tailwind'],
-      capaian: 'Bisa bikin aplikasi web dari database sampai tampilan: login, pemesanan, chat, dan dashboard.',
+      capaian: 'Bisa bikin aplikasi web lengkap sama database-nya. Udah pernah bikin chat, pemesanan kantin, dan dashboard sensor.',
       bukti: ['AsistenSPMB', 'SchoolCanteen', 'PlantPulse'],
     },
     {
       bidang: 'Game Roblox',
       ink: 'green',
       alat: ['Roblox Studio', 'Luau'],
-      capaian: 'Bisa ngerakit map dan nulis mekanik game sendiri, dari aturan main sampai interaksi objek.',
+      capaian: 'Bisa ngerakit map sendiri dan nulis mekanik game-nya pakai Luau.',
       bukti: ['Dunia Roblox'],
     },
     {
@@ -119,10 +119,10 @@ export const rapor: {
       bidang: 'Desain UI',
       ink: 'blue',
       alat: ['Figma', 'CSS', 'Next.js'],
-      capaian: 'Bisa nyusun tampilan dari coretan sampai jadi situs yang hidup, termasuk animasinya.',
+      capaian: 'Bisa ngedesain tampilan di Figma terus ngodingnya sendiri. Situs ini contohnya.',
       bukti: ['Situs ini'],
     },
   ],
-  catatan: 'Rajin bikin project sendiri dari masalah kecil di sekitarnya. Pertahankan, tapi jangan lupa tidur.',
+  catatan: 'Kalau udah nemu masalah, susah disuruh berhenti sebelum jadi aplikasi.',
   stempel: 'Naik kelas',
 };
