@@ -8,6 +8,7 @@ const tabs = [
   { id: 'tentang', label: 'Tentang' },
   { id: 'arsip', label: 'Arsip' },
   { id: 'laci', label: 'Laci' },
+  { id: 'kebun', label: 'Kebun' },
 ];
 
 export default function Nav() {

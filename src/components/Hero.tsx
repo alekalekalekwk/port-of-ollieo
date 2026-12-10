@@ -74,12 +74,15 @@ export default function Hero() {
             </svg>
           </p>
           <h1 className="hero-name" aria-label={site.name}>
-            <span className="ink ink-blue" aria-hidden="true">
-              {site.name}
-            </span>
-            <span className="ink ink-pink" aria-hidden="true">
-              {site.name}
-            </span>
+            {['ink-blue', 'ink-pink'].map((tone) => (
+              <span key={tone} className={`ink ${tone}`} aria-hidden="true">
+                {site.name.split(' ').map((word) => (
+                  <span key={word} className="ink-word">
+                    {word}
+                  </span>
+                ))}
+              </span>
+            ))}
           </h1>
         </div>
 
@@ -120,7 +123,7 @@ export default function Hero() {
             <li>beresin portofolio</li>
           </ul>
         </div>
-        <div className="sticker burst" style={{ left: '20%', top: '74%', rotate: '10deg' }}>
+        <div className="sticker burst" style={{ left: '13%', top: '74%', rotate: '10deg' }}>
           <span>masih dikerjain</span>
         </div>
         <div className="sticker ticket" style={{ left: '66%', top: '80%', rotate: '-5deg' }}>

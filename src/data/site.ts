@@ -3,16 +3,16 @@
 export type Ink = 'blue' | 'pink' | 'green' | 'orange' | 'yellow';
 
 export const site = {
-  name: 'Nama Lu',
+  name: 'Prabu Alexandria',
   role: 'Developer web dan game',
-  city: 'Jakarta',
+  city: 'Bogor',
   year: 2026,
   email: 'halo@namalu.dev',
   status: 'Lagi buka buat project dan magang',
   // Taruh foto (PNG/JPG) di public/foto.jpg lalu isi '/foto.jpg'
   photo: '',
   links: [
-    { label: 'GitHub', href: 'https://github.com/' },
+    { label: 'GitHub', href: 'https://github.com/alekalekalekwk' },
     { label: 'Instagram', href: 'https://instagram.com/' },
   ],
 };
@@ -46,7 +46,7 @@ export const projects: {
     blurb: 'Tempat calon siswa nanya alur pendaftaran SPMB tanpa harus antre di ruang TU.',
     tags: ['Sekolah', 'Chat'],
     img: '',
-    href: '#',
+    href: 'https://github.com/alekalekalekwk',
     ink: 'blue',
   },
   {
@@ -56,7 +56,7 @@ export const projects: {
     blurb: 'Pesan makanan kantin dari kelas, ambil pas istirahat. Antrean jadi lebih pendek.',
     tags: ['Sekolah', 'Pemesanan'],
     img: '',
-    href: '#',
+    href: 'https://github.com/alekalekalekwk',
     ink: 'yellow',
   },
   {
@@ -66,7 +66,7 @@ export const projects: {
     blurb: 'Dashboard suhu dan kelembapan tanaman, biar tahu kapan harus nyiram.',
     tags: ['Dashboard', 'Sensor'],
     img: '',
-    href: '#',
+    href: 'https://github.com/alekalekalekwk',
     ink: 'green',
   },
   {
@@ -76,7 +76,7 @@ export const projects: {
     blurb: 'Map dan mekanik game yang gua rakit sendiri di Roblox Studio, aset dari Blender.',
     tags: ['Game', 'Luau', 'Blender'],
     img: '',
-    href: '#',
+    href: 'https://github.com/alekalekalekwk',
     ink: 'pink',
   },
 ];

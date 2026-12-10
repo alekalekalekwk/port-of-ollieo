@@ -283,13 +283,18 @@ a {
   padding: 0 0.08em 0.06em;
   font-family: var(--font-pixel), monospace;
   font-weight: 800;
-  font-size: clamp(4.5rem, 16vw, 14rem);
+  font-size: clamp(3rem, 9.5vw, 9.5rem);
   line-height: 0.9;
   text-transform: uppercase;
 }
 
 .ink {
   grid-area: 1 / 1;
+}
+
+/* tiap kata satu baris biar nama panjang tetap gede */
+.ink-word {
+  display: block;
   white-space: nowrap;
 }
 
@@ -874,7 +879,7 @@ a {
   }
 
   .hero-name {
-    font-size: 24vw;
+    font-size: 14.5vw;
   }
 
   .label {
@@ -930,5 +935,42 @@ a {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- kebun: bunga dari titik ---------- */
+
+.kebun {
+  padding: clamp(56px, 9vw, 128px) var(--gutter) 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 45%, rgba(35, 85, 216, 0.28), transparent 70%),
+    #0d1130;
+  color: var(--paper-light);
+}
+
+.kebun .pixel-title {
+  color: var(--paper-light);
+}
+
+.kebun .hand-note {
+  max-width: 36ch;
+  color: rgba(251, 250, 246, 0.8);
+}
+
+.kebun-stage {
+  position: relative;
+  max-width: 1240px;
+  height: clamp(480px, 88vh, 860px);
+  margin: 0 auto;
+}
+
+.kebun-stage canvas {
+  display: block;
+  touch-action: pan-y;
+}
+
+@media (max-width: 720px) {
+  .kebun-stage {
+    height: clamp(420px, 70vh, 600px);
   }
 }

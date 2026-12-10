@@ -62,8 +62,8 @@ export default function Arsip() {
                     <li key={t}>{t}</li>
                   ))}
                 </ul>
-                <a className="folder-link" href={p.href}>
-                  Lihat project
+                <a className="folder-link" href={p.href} target="_blank" rel="noopener noreferrer">
+                  Lihat project di GitHub
                 </a>
               </div>
               <div className="folder-shot">
