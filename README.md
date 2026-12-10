@@ -22,7 +22,7 @@ Semua teks (nama, email, project, tools) ada di `src/data/site.ts`.
 
 ## Bunga di section Kebun
 
-Titik-titik bunganya dihitung pakai Python (tanpa library tambahan) di `scripts/bunga.py`, hasilnya `public/kebun/bunga.json`. Kalau bentuk atau warnanya diubah, jalanin ulang:
+Bentuk buket 3D-nya (posisi dan arah permukaan tiap titik, pas mekar dan pas kuncup) dihitung pakai Python tanpa library tambahan di `scripts/bunga.py`, hasilnya `public/kebun/bunga.bin`. Browser nggambar-nya jadi karakter ASCII di canvas. Kalau bentuk atau warnanya diubah, jalanin ulang:
 
 ```bash
 npm run bunga

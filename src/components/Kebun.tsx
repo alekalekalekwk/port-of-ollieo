@@ -1,242 +1,392 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-// Data titik dibikin sama scripts/bunga.py, ditaruh di public/kebun/bunga.json
-type Dot = {
-  wx: number; // posisi dunia
-  wy: number;
-  tx: number; // posisi akhir di layar
-  ty: number;
-  sx: number; // posisi awal sebelum mekar
-  sy: number;
-  ox: number; // geseran karena kursor
-  oy: number;
-  vx: number;
-  vy: number;
-  size: number;
-  alpha: number;
-  group: number;
-  phase: number;
-  speed: number;
-  delay: number;
-  sprite: HTMLCanvasElement;
+gsap.registerPlugin(ScrollTrigger);
+
+// Bentuk buketnya dihitung scripts/bunga.py -> public/kebun/bunga.bin
+// Di sini titik-titiknya diputer, diproyeksiin ke grid karakter, terus tiap sel
+// milih karakter dari seberapa terang permukaannya (makin terang makin padat).
+// Pas di-scroll, buketnya dirangkai: batang, kertas, pita, daun, terus bunga mekar satu-satu.
+
+const RAMP = ' .,:-=+*%#@';
+const SCRAMBLE = '01<>/\\{}[]#%&*+';
+const STAR_CHARS = '.+*';
+// urutan sama kayak di bunga.py: pink, oranye, kuning, biru, hijau, kertas, oranye tua, pink tua
+const PALETTE: [number, number, number][] = [
+  [255, 79, 163],
+  [255, 108, 47],
+  [255, 212, 0],
+  [96, 140, 255],
+  [47, 208, 122],
+  [243, 242, 236],
+  [255, 138, 61],
+  [214, 52, 140],
+];
+const SHADES = 4;
+const LIGHT = (() => {
+  const l = [-0.4, 0.4, 0.82];
+  const d = Math.hypot(...l);
+  return l.map((c) => c / d);
+})();
+const CAM = 3.4;
+const CENTER_Y = -0.05;
+const HEIGHT = 2.5;
+
+type Data = {
+  n: number;
+  open: Int16Array;
+  bud: Int16Array;
+  nOpen: Int8Array;
+  nBud: Int8Array;
+  color: Uint8Array;
+  appear: Float32Array;
 };
 
-const GROUP_DELAY = [0, 0.35, 0.65, 1.0, 1.4, 0.5, 1.1]; // tanah, batang, daun, kelopak, inti, lingkaran, debu
-// kelopak dan inti numpuk banyak, jadi diredupin biar ga jadi putih semua
-const GROUP_ALPHA = [0.85, 0.9, 0.85, 0.7, 0.55, 0.95, 0.95];
-const BLOOM = 1.8;
-const WORLD_CY = 0.22;
+async function load(): Promise<Data> {
+  const buf = await (await fetch('/kebun/bunga.bin')).arrayBuffer();
+  const view = new DataView(buf);
+  const n = view.getUint32(0, true);
+  const m = view.getUint32(4, true);
+  let at = 8;
+  const open = new Int16Array(buf.slice(at, (at += n * 6)));
+  const budMoving = new Int16Array(buf.slice(at, (at += m * 6)));
+  const nOpen = new Int8Array(buf, at, n * 3);
+  at += n * 3;
+  const nBudMoving = new Int8Array(buf, at, m * 3);
+  at += m * 3;
+  const meta = new Uint8Array(buf, at, n * 3);
+
+  // titik yang ga gerak posisi kuncupnya sama dengan posisi mekar
+  const bud = open.slice();
+  bud.set(budMoving);
+  const nBud = nOpen.slice();
+  nBud.set(nBudMoving);
+  const color = new Uint8Array(n);
+  const appear = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    color[i] = meta[i * 3];
+    appear[i] = meta[i * 3 + 2] / 255;
+  }
+  return { n, open, bud, nOpen, nBud, color, appear };
+}
 
 export default function Kebun() {
   const stage = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [ready, setReady] = useState(false);
+  const [open, setOpen] = useState(true);
+  const toggleRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const wrap = stage.current;
-    const canvas = canvasRef.current;
-    if (!wrap || !canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!wrap) return;
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const sprites = new Map<string, HTMLCanvasElement>();
-    let dots: Dot[] = [];
-    let W = 0;
-    let H = 0;
-    let dpr = 1;
-    let scale = 1;
-    let raf = 0;
-    let visible = false;
-    let started = 0;
-    const pointer = { x: -9999, y: -9999, active: false };
+    const finePointer = window.matchMedia('(pointer: fine)').matches;
+    let disposed = false;
+    let cleanup: (() => void) | undefined;
 
-    // sprite cahaya per warna, dibikin sekali lalu dipakai ulang
-    const spriteFor = (hue: number, light: number) => {
-      const h = Math.round(hue / 6) * 6;
-      const l = Math.round(light / 6) * 6;
-      const key = `${h}-${l}`;
-      let s = sprites.get(key);
-      if (!s) {
-        s = document.createElement('canvas');
-        s.width = s.height = 32;
-        const g = s.getContext('2d')!;
-        const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-        grad.addColorStop(0, `hsla(${h}, 95%, ${Math.min(l + 18, 97)}%, 1)`);
-        grad.addColorStop(0.22, `hsla(${h}, 92%, ${l}%, 0.55)`);
-        grad.addColorStop(1, `hsla(${h}, 90%, ${l}%, 0)`);
-        g.fillStyle = grad;
-        g.fillRect(0, 0, 32, 32);
-        sprites.set(key, s);
-      }
-      return s;
-    };
+    const init = async () => {
+      const data = await load();
+      if (disposed) return;
 
-    const layout = () => {
-      const rect = wrap.getBoundingClientRect();
-      W = rect.width;
-      H = rect.height;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      canvas.style.width = `${W}px`;
-      canvas.style.height = `${H}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      scale = Math.min(W / 2.1, H / 2.4);
-      for (const d of dots) {
-        d.tx = W / 2 + d.wx * scale;
-        d.ty = H / 2 - (d.wy - WORLD_CY) * scale;
-      }
-    };
+      const canvas = document.createElement('canvas');
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', 'Buket bunga 3D dari karakter ASCII warna-warni, bisa diputar');
+      wrap.prepend(canvas);
+      const ctx = canvas.getContext('2d')!;
 
-    const draw = (now: number) => {
-      const t = now / 1000;
-      const since = started ? t - started : 99;
-      ctx.clearRect(0, 0, W, H);
-      ctx.globalCompositeOperation = 'lighter';
-      const radius = Math.max(70, scale * 0.28);
-      const dotScale = Math.max(0.75, scale / 380);
+      // warna per tingkat terang, disiapin sekali
+      const styles = PALETTE.flatMap(([r, g, b]) =>
+        Array.from({ length: SHADES }, (_, s) => {
+          const k = 0.4 + (0.6 * (s + 1)) / SHADES;
+          return `rgb(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)})`;
+        }),
+      );
 
-      for (const d of dots) {
-        // mekar: titik terbang dari posisi acak ke tempatnya
-        let p = reduce ? 1 : Math.min(1, Math.max(0, (since - d.delay) / BLOOM));
-        p = 1 - Math.pow(1 - p, 3);
+      // ---------- ukuran grid ----------
+      let W = 0;
+      let H = 0;
+      let cols = 0;
+      let rows = 0;
+      let cellW = 0;
+      let cellH = 0;
+      let font = '';
+      let zbuf = new Float32Array(0);
+      let lumBuf = new Float32Array(0);
+      let colBuf = new Uint8Array(0);
+      let introBuf = new Uint8Array(0);
+      let stars: { c: number; r: number; p: number; s: number }[] = [];
 
-        // bunga goyang pelan, makin tinggi makin kerasa
-        const sway =
-          reduce || d.group === 0 || d.group === 5 || d.group === 6
-            ? 0
-            : Math.sin(t * 0.7) * 0.014 * Math.max(0, d.wy + 0.8) * scale;
+      const resize = () => {
+        W = wrap.clientWidth;
+        H = wrap.clientHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        canvas.style.width = `${W}px`;
+        canvas.style.height = `${H}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        // grid rapet biar detail, tapi di layar kecil jangan sampai kebaca titik doang
+        const size = Math.max(7, Math.min(11, Math.round(H / 74)));
+        cellH = size;
+        cellW = size * 0.62;
+        cols = Math.floor(W / cellW);
+        rows = Math.floor(H / cellH);
+        font = `600 ${size}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+        zbuf = new Float32Array(cols * rows);
+        lumBuf = new Float32Array(cols * rows);
+        colBuf = new Uint8Array(cols * rows);
+        introBuf = new Uint8Array(cols * rows);
+        stars = Array.from({ length: Math.round((cols * rows) / 90) }, () => ({
+          c: Math.floor(Math.random() * cols),
+          r: Math.floor(Math.random() * rows),
+          p: Math.random() * Math.PI * 2,
+          s: 0.6 + Math.random() * 1.8,
+        }));
+      };
+      resize();
+      const ro = new ResizeObserver(resize);
+      ro.observe(wrap);
 
-        let x = d.sx + (d.tx - d.sx) * p + sway;
-        let y = d.sy + (d.ty - d.sy) * p;
+      // ---------- status ----------
+      const view = { yaw: 0.4, pitch: 0.2, vel: 0 };
+      const anim = { bloom: 1 };
+      // progress ngerangkai: target dari scroll, p ngejar pelan biar ga patah-patah
+      const build = { target: reduce ? 1 : 0, p: reduce ? 1 : 0 };
+      const mouse = { c: -999, r: -999, on: false };
+      const buckets: number[][] = styles.map(() => []);
+      const bucketChars: string[][] = styles.map(() => []);
 
-        // kursor ngedorong titik, terus balik pelan kayak per
-        if (!reduce) {
-          if (pointer.active) {
-            const dx = x + d.ox - pointer.x;
-            const dy = y + d.oy - pointer.y;
-            const dist = Math.hypot(dx, dy);
-            if (dist < radius && dist > 0.1) {
-              const f = (1 - dist / radius) * 2.4;
-              d.vx += (dx / dist) * f;
-              d.vy += (dy / dist) * f;
+      const draw = (t: number) => {
+        const { n, open, bud, nOpen, nBud, color, appear } = data;
+        zbuf.fill(0);
+        introBuf.fill(0);
+        const P = build.p;
+        // selama dirangkai buketnya ikut muter sama scroll
+        const yaw = view.yaw - (1 - P) * 2.4;
+        const cy = Math.cos(yaw);
+        const sy = Math.sin(yaw);
+        const cp = Math.cos(view.pitch);
+        const sp = Math.sin(view.pitch);
+        const K = Math.min((rows * cellH * 0.9) / HEIGHT, (cols * cellW * 0.92) / 2.1) * CAM;
+        const cx = W / 2;
+        const cyScreen = H / 2;
+
+        for (let i = 0; i < n; i++) {
+          const since = P - appear[i];
+          if (since < 0) continue;
+          // tiap bunga mekar dari kuncup begitu gilirannya lewat
+          const local = Math.min(1, since / 0.08);
+          const b = Math.min(anim.bloom, 1 - (1 - local) ** 3);
+          const ib = 1 - b;
+          const j = i * 3;
+          const x = (open[j] * b + bud[j] * ib) / 1000;
+          const y = (open[j + 1] * b + bud[j + 1] * ib) / 1000;
+          const z = (open[j + 2] * b + bud[j + 2] * ib) / 1000;
+
+          // muter di sumbu y, lalu miring di sumbu x
+          const x1 = x * cy + z * sy;
+          const z1 = -x * sy + z * cy;
+          const y2 = (y - CENTER_Y) * cp - z1 * sp;
+          const z2 = (y - CENTER_Y) * sp + z1 * cp;
+          const ooz = 1 / (CAM - z2);
+          const c = Math.floor((cx + x1 * ooz * K) / cellW);
+          const r = Math.floor((cyScreen - y2 * ooz * K) / cellH);
+          if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+          const idx = r * cols + c;
+          if (ooz <= zbuf[idx]) continue;
+
+          const nx = (nOpen[j] * b + nBud[j] * ib) / 127;
+          const ny = (nOpen[j + 1] * b + nBud[j + 1] * ib) / 127;
+          const nz = (nOpen[j + 2] * b + nBud[j + 2] * ib) / 127;
+          const nx1 = nx * cy + nz * sy;
+          const nz1 = -nx * sy + nz * cy;
+          const ny2 = ny * cp - nz1 * sp;
+          const nz2 = ny * sp + nz1 * cp;
+          // kelopak tipis kelihatan dari dua sisi, jadi normal dibalik kalau membelakangi kamera
+          const flip = nz2 < 0 ? -1 : 1;
+          // half-lambert: sisi yang agak membelakangi cahaya tetap kebaca, ga langsung gelap
+          const d = (nx1 * LIGHT[0] + ny2 * LIGHT[1] + nz2 * LIGHT[2]) * flip;
+          const lum = 0.3 + 0.7 * (d * 0.5 + 0.5) ** 1.5;
+
+          zbuf[idx] = ooz;
+          lumBuf[idx] = lum;
+          colBuf[idx] = color[i];
+          introBuf[idx] = since < 0.02 && P < 1 ? 1 : 0;
+        }
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.font = font;
+        ctx.textBaseline = 'top';
+        for (let s = 0; s < buckets.length; s++) {
+          buckets[s].length = 0;
+          bucketChars[s].length = 0;
+        }
+
+        const rad = 9;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const idx = r * cols + c;
+            if (zbuf[idx] === 0) continue;
+            const lum = lumBuf[idx];
+            let ch = RAMP[1 + Math.min(RAMP.length - 2, Math.floor(lum * (RAMP.length - 1)))];
+            let shade = Math.min(SHADES - 1, Math.floor(lum * SHADES * 1.15));
+            const dc = (c - mouse.c) * 0.62;
+            const dr = r - mouse.r;
+            const near = mouse.on && dc * dc + dr * dr < rad * rad;
+            // pinggiran yang lagi muncul dan area di bawah kursor pakai karakter acak
+            if (introBuf[idx] || (near && Math.random() < 0.55)) {
+              ch = SCRAMBLE[Math.floor(Math.random() * SCRAMBLE.length)];
+              shade = SHADES - 1;
             }
+            const s = colBuf[idx] * SHADES + shade;
+            buckets[s].push(idx);
+            bucketChars[s].push(ch);
           }
-          d.vx += -d.ox * 0.045;
-          d.vy += -d.oy * 0.045;
-          d.vx *= 0.86;
-          d.vy *= 0.86;
-          d.ox += d.vx;
-          d.oy += d.vy;
-          x += d.ox;
-          y += d.oy;
         }
 
-        const twinkle = reduce ? 1 : 0.62 + 0.38 * Math.sin(t * d.speed + d.phase);
-        ctx.globalAlpha = d.alpha * twinkle * (0.25 + 0.75 * p);
-        const s = d.size * dotScale;
-        ctx.drawImage(d.sprite, x - s / 2, y - s / 2, s, s);
-      }
-      ctx.globalAlpha = 1;
-    };
+        for (let s = 0; s < buckets.length; s++) {
+          const list = buckets[s];
+          if (!list.length) continue;
+          ctx.fillStyle = styles[s];
+          const chars = bucketChars[s];
+          for (let k = 0; k < list.length; k++) {
+            const idx = list[k];
+            ctx.fillText(chars[k], (idx % cols) * cellW, Math.floor(idx / cols) * cellH);
+          }
+        }
 
-    const loop = (now: number) => {
-      draw(now);
-      if (visible && !reduce) raf = requestAnimationFrame(loop);
-    };
+        // bintang di belakang buket
+        for (const st of stars) {
+          if (zbuf[st.r * cols + st.c] !== 0) continue;
+          const tw = reduce ? 0.6 : 0.5 + 0.5 * Math.sin(t * st.s + st.p);
+          if (tw < 0.25) continue;
+          ctx.fillStyle = `rgba(243,242,236,${(tw * 0.7).toFixed(2)})`;
+          ctx.fillText(STAR_CHARS[Math.min(2, Math.floor(tw * 3))], st.c * cellW, st.r * cellH);
+        }
+      };
 
-    const start = () => {
-      cancelAnimationFrame(raf);
-      if (reduce) draw(performance.now());
-      else raf = requestAnimationFrame(loop);
-    };
-
-    let loaded = false;
-    const load = async () => {
-      if (loaded) return;
-      loaded = true;
-      const res = await fetch('/kebun/bunga.json');
-      const data: { count: number; points: number[] } = await res.json();
-      const v = data.points;
-      dots = [];
-      const scatter: { a: number; r: number }[] = [];
-      for (let i = 0; i < v.length; i += 6) {
-        const group = v[i + 5];
-        const light = v[i + 4];
-        scatter.push({ a: Math.random() * Math.PI * 2, r: 0.6 + Math.random() * 0.9 });
-        dots.push({
-          wx: v[i] / 1000,
-          wy: v[i + 1] / 1000,
-          tx: 0,
-          ty: 0,
-          sx: 0,
-          sy: 0,
-          ox: 0,
-          oy: 0,
-          vx: 0,
-          vy: 0,
-          size: (v[i + 2] / 10) * 6.5,
-          alpha: Math.min(1, 0.35 + light / 110) * GROUP_ALPHA[group],
-          group,
-          phase: Math.random() * Math.PI * 2,
-          speed: group === 6 || group === 5 ? 1.5 + Math.random() * 2.5 : 0.6 + Math.random() * 1.2,
-          delay: GROUP_DELAY[group] + Math.random() * 0.6,
-          sprite: spriteFor(v[i + 3], light),
+      // ---------- interaksi ----------
+      let drag: { x: number; y: number; moved: number } | null = null;
+      let isOpen = true;
+      const toggle = () => {
+        isOpen = !isOpen;
+        setOpen(isOpen);
+        gsap.to(anim, {
+          bloom: isOpen ? 1 : 0,
+          duration: reduce ? 0 : 1.5,
+          ease: isOpen ? 'elastic.out(1, 0.6)' : 'power3.inOut',
         });
-      }
-      layout();
-      // posisi awal: berserakan di sekitar panggung, baru kumpul pas mekar
-      dots.forEach((d, i) => {
-        const { a, r } = scatter[i];
-        d.sx = W / 2 + Math.cos(a) * r * W * 0.6;
-        d.sy = H / 2 + Math.sin(a) * r * H * 0.6;
-      });
-      started = performance.now() / 1000;
-      if (visible) start();
-    };
+      };
+      toggleRef.current = toggle;
 
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting;
-        if (visible) {
-          load();
-          if (dots.length) start();
-        } else {
-          cancelAnimationFrame(raf);
+      const onDown = (e: PointerEvent) => {
+        drag = { x: e.clientX, y: e.clientY, moved: 0 };
+        view.vel = 0;
+      };
+      const onMove = (e: PointerEvent) => {
+        if (e.pointerType === 'mouse') {
+          const rect = canvas.getBoundingClientRect();
+          mouse.c = (e.clientX - rect.left) / cellW;
+          mouse.r = (e.clientY - rect.top) / cellH;
+          mouse.on = finePointer && !reduce;
         }
+        if (!drag) return;
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        drag.moved += Math.abs(dx) + Math.abs(dy);
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+        view.yaw += dx * 0.009;
+        view.vel = reduce ? 0 : dx * 0.009;
+        view.pitch = Math.max(-0.15, Math.min(0.75, view.pitch + dy * 0.004));
+      };
+      const onUp = () => {
+        if (drag && drag.moved < 6) toggle();
+        drag = null;
+      };
+      const onEnd = () => {
+        drag = null;
+        mouse.on = false;
+      };
+      canvas.addEventListener('pointerdown', onDown);
+      canvas.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      canvas.addEventListener('pointercancel', onEnd);
+      canvas.addEventListener('pointerleave', () => (mouse.on = false));
+
+      // ---------- loop, cuma jalan pas kelihatan ----------
+      let raf = 0;
+      let last = performance.now();
+      const loop = (now: number) => {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        build.p += (build.target - build.p) * Math.min(1, dt * 5);
+        if (Math.abs(build.target - build.p) < 0.0005) build.p = build.target;
+        if (!drag && !reduce) {
+          // sisa lemparan pelan-pelan habis; muter sendiri baru mulai pas buketnya udah jadi
+          view.vel *= Math.pow(0.05, dt);
+          const auto = Math.abs(view.vel) < 0.002 ? 0.25 * dt * Math.max(0, (build.p - 0.9) / 0.1) : 0;
+          view.yaw += view.vel + auto;
+        }
+        draw(now / 1000);
+        raf = requestAnimationFrame(loop);
+      };
+
+      // scroll masuk = buket dirangkai, scroll balik ke atas = kebongkar lagi
+      const st = reduce
+        ? null
+        : ScrollTrigger.create({
+            trigger: wrap,
+            start: 'top 85%',
+            end: 'center 55%',
+            onUpdate: (self) => {
+              build.target = self.progress;
+            },
+          });
+      if (st) build.target = build.p = st.progress;
+
+      const io = new IntersectionObserver(
+        ([entry]) => {
+          cancelAnimationFrame(raf);
+          if (!entry.isIntersecting) return;
+          last = performance.now();
+          raf = requestAnimationFrame(loop);
+        },
+        { rootMargin: '100px 0px' },
+      );
+      io.observe(wrap);
+      setReady(true);
+
+      cleanup = () => {
+        io.disconnect();
+        ro.disconnect();
+        st?.kill();
+        cancelAnimationFrame(raf);
+        gsap.killTweensOf(anim);
+        window.removeEventListener('pointerup', onUp);
+        canvas.remove();
+      };
+    };
+
+    // data baru diambil pas section-nya udah deket
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        init();
       },
-      { rootMargin: '200px 0px' },
+      { rootMargin: '600px 0px' },
     );
-    io.observe(wrap);
-
-    const ro = new ResizeObserver(() => {
-      layout();
-      if (reduce && dots.length) draw(performance.now());
-    });
-    ro.observe(wrap);
-
-    const onMove = (e: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      pointer.x = e.clientX - rect.left;
-      pointer.y = e.clientY - rect.top;
-      pointer.active = true;
-    };
-    const onLeave = () => {
-      pointer.active = false;
-    };
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerleave', onLeave);
-    canvas.addEventListener('pointerup', onLeave);
+    near.observe(wrap);
 
     return () => {
-      cancelAnimationFrame(raf);
-      io.disconnect();
-      ro.disconnect();
-      canvas.removeEventListener('pointermove', onMove);
-      canvas.removeEventListener('pointerleave', onLeave);
-      canvas.removeEventListener('pointerup', onLeave);
+      disposed = true;
+      near.disconnect();
+      cleanup?.();
     };
   }, []);
 
@@ -247,11 +397,14 @@ export default function Kebun() {
           Kebun
         </h2>
         <p className="hand-note">
-          bunga ini ribuan titik yang posisinya dihitung pakai Python. gerakin kursor lu di atasnya.
+          buket bunga 3D dari karakter ASCII, bentuknya dihitung pakai Python. scroll pelan buat ngerangkainya,
+          abis itu geser buat muter, klik buat nutup atau buka.
         </p>
       </div>
       <div className="kebun-stage" ref={stage}>
-        <canvas ref={canvasRef} role="img" aria-label="Bunga lotus biru yang tersusun dari ribuan titik cahaya" />
+        <button type="button" className="kebun-toggle" onClick={() => toggleRef.current()} disabled={!ready}>
+          {open ? 'Tutup bunganya' : 'Buka bunganya'}
+        </button>
       </div>
     </section>
   );

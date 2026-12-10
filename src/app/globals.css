@@ -966,7 +966,38 @@ a {
 
 .kebun-stage canvas {
   display: block;
-  touch-action: pan-y;
+  cursor: grab;
+}
+
+.kebun-stage canvas:active {
+  cursor: grabbing;
+}
+
+/* tombol buat yang pakai keyboard atau ga sadar bisa diklik */
+.kebun-toggle {
+  position: absolute;
+  right: 0;
+  bottom: 24px;
+  z-index: 1;
+  padding: 10px 18px;
+  border: 2px solid var(--paper-light);
+  border-radius: 999px;
+  background: rgba(13, 17, 48, 0.6);
+  color: var(--paper-light);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.25s var(--ease-out), color 0.25s var(--ease-out);
+}
+
+.kebun-toggle:hover {
+  background: var(--paper-light);
+  color: var(--ink);
+}
+
+.kebun-toggle:disabled {
+  opacity: 0;
+  pointer-events: none;
 }
 
 @media (max-width: 720px) {
