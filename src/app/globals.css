@@ -21,6 +21,11 @@
   --lift-high: 0 22px 36px -14px rgba(29, 35, 64, 0.55);
   --hard: 6px 6px 0 var(--ink);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* garis buku tulis */
+  --kertas:
+    linear-gradient(90deg, transparent calc(var(--gutter) - 14px), var(--margin-line) calc(var(--gutter) - 14px), var(--margin-line) calc(var(--gutter) - 12px), transparent calc(var(--gutter) - 12px)) 0 0 / 100% 100%,
+    linear-gradient(transparent 31px, var(--rule) 31px, var(--rule) 32px) 0 0 / 100% 32px,
+    var(--paper);
 
   color-scheme: light;
 }
@@ -43,12 +48,7 @@ body {
   font-size: 1.0625rem;
   line-height: 1.55;
   color: var(--ink);
-  background-color: var(--paper);
-  /* garis buku tulis */
-  background-image:
-    linear-gradient(90deg, transparent calc(var(--gutter) - 14px), var(--margin-line) calc(var(--gutter) - 14px), var(--margin-line) calc(var(--gutter) - 12px), transparent calc(var(--gutter) - 12px)),
-    linear-gradient(transparent 31px, var(--rule) 31px, var(--rule) 32px);
-  background-size: 100% 100%, 100% 32px;
+  background: var(--kertas);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -237,6 +237,84 @@ a {
   place-items: center;
   padding: 56px var(--gutter) 72px;
   overflow: hidden;
+  /* kotak seleksi pakai blend difference: hero perlu latar kertasnya sendiri */
+  isolation: isolate;
+  background: var(--kertas);
+}
+
+.seleksi {
+  --s: clamp(150px, 16vw, 250px);
+  position: absolute;
+  top: calc(var(--s) / -2);
+  left: calc(var(--s) / -2);
+  z-index: 1000;
+  width: var(--s);
+  height: var(--s);
+  background: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  scale: 0.6;
+}
+
+/* gagang di tiap sudut, kayak objek yang lagi dipilih di aplikasi desain */
+.seleksi i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+}
+
+.seleksi i:nth-child(1) { top: -6px; left: -6px; }
+.seleksi i:nth-child(2) { top: -6px; right: -6px; }
+.seleksi i:nth-child(3) { bottom: -6px; left: -6px; }
+.seleksi i:nth-child(4) { bottom: -6px; right: -6px; }
+
+/* ---------- layar pembuka ---------- */
+
+.pembuka {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  background: var(--kertas);
+}
+
+html[data-pembuka='skip'] .pembuka {
+  display: none;
+}
+
+.pembuka-pill {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.6em;
+  min-height: 1.6em;
+  margin: 0;
+  padding: 0.18em 0.5em;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--yellow);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+  font-weight: 600;
+  font-variation-settings: 'opsz' 48;
+  white-space: pre;
+}
+
+.pembuka-caret {
+  width: 3px;
+  height: 1.05em;
+  margin-left: 3px;
+  background: var(--ink);
+  animation: kedip 0.9s steps(1) infinite;
+}
+
+@keyframes kedip {
+  50% {
+    opacity: 0;
+  }
 }
 
 .hero-center {
@@ -258,7 +336,7 @@ a {
 
 .hero-hi {
   position: absolute;
-  top: -1.9em;
+  top: -3em;
   left: 50%;
   translate: -50% 0;
   font-family: var(--font-hand), cursive;

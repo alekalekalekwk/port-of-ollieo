@@ -6,6 +6,7 @@ import { Draggable } from 'gsap/Draggable';
 import { InertiaPlugin } from 'gsap/InertiaPlugin';
 import { useGSAP } from '@gsap/react';
 import { site } from '@/data/site';
+import { setelahPembuka } from '@/components/Pembuka';
 
 gsap.registerPlugin(Draggable, InertiaPlugin, useGSAP);
 
@@ -17,9 +18,11 @@ export default function Hero() {
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const stickers = gsap.utils.toArray<HTMLElement>('.sticker');
 
+      let lepasPembuka = () => {};
       if (!reduce) {
-        gsap
-          .timeline({ defaults: { ease: 'expo.out' } })
+        // ditahan dulu sampai layar pembuka minggir
+        const masuk = gsap
+          .timeline({ paused: true, defaults: { ease: 'expo.out' } })
           // dua tinta dicetak gantian: biru dulu, pink nyusul dan mendarat agak meleset
           .from('.ink-blue', { yPercent: 100, duration: 1.2 })
           .from('.ink-pink', { yPercent: 100, x: -60, duration: 1.4 }, 0.12)
@@ -38,7 +41,45 @@ export default function Hero() {
             0.5,
           )
           .from('.hero-copy > *', { y: 24, autoAlpha: 0, duration: 0.8, stagger: 0.06 }, 0.7);
+        lepasPembuka = setelahPembuka(() => masuk.play());
       }
+
+      // Kotak seleksi ngikutin kursor dan ngebalik warna di bawahnya. Cuma buat mouse.
+      const mm = gsap.matchMedia();
+      mm.add('(hover: hover) and (pointer: fine)', () => {
+        const hero = root.current;
+        const kotak = hero?.querySelector<HTMLElement>('.seleksi');
+        if (!hero || !kotak) return;
+        const dur = reduce ? 0 : 0.45;
+        const keX = gsap.quickTo(kotak, 'x', { duration: dur, ease: 'power3.out' });
+        const keY = gsap.quickTo(kotak, 'y', { duration: dur, ease: 'power3.out' });
+        let tampil = false;
+
+        const gerak = (e: PointerEvent) => {
+          const r = hero.getBoundingClientRect();
+          const x = e.clientX - r.left;
+          const y = e.clientY - r.top;
+          if (!tampil) {
+            // muncul langsung di posisi kursor, bukan meluncur dari pojok
+            gsap.set(kotak, { x, y });
+            gsap.to(kotak, { autoAlpha: 1, scale: 1, duration: reduce ? 0 : 0.3, ease: 'back.out(2)' });
+            tampil = true;
+          }
+          keX(x);
+          keY(y);
+        };
+        const keluar = () => {
+          tampil = false;
+          gsap.to(kotak, { autoAlpha: 0, scale: 0.6, duration: reduce ? 0 : 0.25, ease: 'power2.in' });
+        };
+
+        hero.addEventListener('pointermove', gerak);
+        hero.addEventListener('pointerleave', keluar);
+        return () => {
+          hero.removeEventListener('pointermove', gerak);
+          hero.removeEventListener('pointerleave', keluar);
+        };
+      });
 
       // Stiker bisa digeser dan dilempar
       let topZ = 10;
@@ -59,6 +100,8 @@ export default function Hero() {
           if (!reduce) gsap.to(el, { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.6)' });
         },
       });
+
+      return () => lepasPembuka();
     },
     { scope: root },
   );
@@ -92,7 +135,7 @@ export default function Hero() {
             {site.status}
           </p>
           <p className="hero-line">
-            {site.role} di {site.city}. Lagi sibuk nambahin fitur AsistenSPMB.
+            {site.role} di {site.city}. Lagi sibuk nambahin fitur Sigi.
           </p>
           <a className="btn" href="#kontak">
             Ajak ngobrol
@@ -118,7 +161,7 @@ export default function Hero() {
         <div className="sticker note" style={{ left: '78%', top: '48%', rotate: '5deg' }}>
           <p>ide minggu ini:</p>
           <ul>
-            <li>fitur baru SPMB</li>
+            <li>fitur baru Sigi</li>
             <li>bos level 2</li>
             <li>beresin portofolio</li>
           </ul>
@@ -132,6 +175,12 @@ export default function Hero() {
         </div>
       </div>
 
+      <div className="seleksi" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
       <p className="hero-hint" aria-hidden="true">
         stikernya bisa digeser
       </p>

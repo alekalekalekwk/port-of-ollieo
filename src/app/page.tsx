@@ -1,4 +1,5 @@
 import SmoothScroll from '@/components/SmoothScroll';
+import Pembuka from '@/components/Pembuka';
 import Nav from '@/components/Nav';
 import Hero from '@/components/Hero';
 import Tentang from '@/components/Tentang';
@@ -11,6 +12,7 @@ export default function Home() {
   return (
     <>
       <SmoothScroll />
+      <Pembuka />
       <Nav />
       <main>
         <Hero />

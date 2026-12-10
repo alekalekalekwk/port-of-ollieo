@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Bricolage_Grotesque, Handjet, Kalam } from 'next/font/google';
 import { site } from '@/data/site';
 import './globals.css';
@@ -27,8 +28,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="id" className={`${sans.variable} ${pixel.variable} ${hand.variable}`}>
-      <body>{children}</body>
+    <html lang="id" className={`${sans.variable} ${pixel.variable} ${hand.variable}`} suppressHydrationWarning>
+      <body>
+        {/* layar pembuka cuma sekali per sesi, dan ga muncul kalau user minta gerakan dikurangi */}
+        <Script id="pembuka" strategy="beforeInteractive">
+          {"try{if(sessionStorage.getItem('pembuka')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.dataset.pembuka='skip'}catch(e){}"}
+        </Script>
+        {children}
+      </body>
     </html>
   );
 }

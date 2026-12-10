@@ -43,7 +43,7 @@ export const projects: {
   ink: Ink;
 }[] = [
   {
-    title: 'AsistenSPMB',
+    title: 'Sigi',
     year: 2026,
     kind: 'Web',
     blurb: 'Tempat calon siswa nanya alur pendaftaran SPMB tanpa harus antre di ruang TU.',
@@ -53,7 +53,7 @@ export const projects: {
     ink: 'blue',
   },
   {
-    title: 'SchoolCanteen',
+    title: 'Kantin Kita',
     year: 2026,
     kind: 'Web',
     blurb: 'Pesan makanan kantin dari kelas, tinggal ambil pas istirahat.',
@@ -61,16 +61,6 @@ export const projects: {
     img: '',
     href: 'https://github.com/alekalekalekwk',
     ink: 'yellow',
-  },
-  {
-    title: 'PlantPulse',
-    year: 2026,
-    kind: 'Web',
-    blurb: 'Dashboard suhu dan kelembapan tanaman, biar tahu kapan harus nyiram.',
-    tags: ['Dashboard', 'Sensor'],
-    img: '',
-    href: 'https://github.com/alekalekalekwk',
-    ink: 'green',
   },
   {
     title: 'Dunia Roblox',
@@ -98,8 +88,8 @@ export const rapor: {
       bidang: 'Web app',
       ink: 'yellow',
       alat: ['Laravel', 'PHP', 'SQL', 'JavaScript', 'Tailwind'],
-      capaian: 'Bisa bikin aplikasi web lengkap sama database-nya. Udah pernah bikin chat, pemesanan kantin, dan dashboard sensor.',
-      bukti: ['AsistenSPMB', 'SchoolCanteen', 'PlantPulse'],
+      capaian: 'Bisa bikin aplikasi web lengkap sama database-nya. Udah pernah bikin chatbot, pemesanan kantin, dan dashboard admin.',
+      bukti: ['Sigi', 'Kantin Kita'],
     },
     {
       bidang: 'Game Roblox',
