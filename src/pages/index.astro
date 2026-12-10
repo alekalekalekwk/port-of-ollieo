@@ -1,0 +1,144 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, projects, tools } from '../data/site.js';
+---
+
+<Base title={`${site.name}, ${site.role.toLowerCase()}`} description={`${site.role} di ${site.city}.`}>
+  <header class="nav">
+    <a class="nav-home" href="#top">{site.name}</a>
+    <nav aria-label="Navigasi utama">
+      <a href="#arsip">Arsip</a>
+      <a href="#laci">Laci</a>
+      <a href="#kontak">Kontak</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-label="Pembuka">
+      <h1 class="hero-name" aria-label={site.name}>
+        <span class="ink ink-blue" aria-hidden="true">{site.name}</span>
+        <span class="ink ink-pink" aria-hidden="true">{site.name}</span>
+      </h1>
+
+      <div class="photo">
+        <div class="photo-frame">
+          {site.photo ? (
+            <img src={site.photo} alt={`Foto ${site.name}`} />
+          ) : (
+            <div class="photo-empty">
+              <span>Foto lu di sini</span>
+              <small>public/foto.png</small>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div class="desk" aria-hidden="true">
+        <div class="obj note" style="--x:7%; --y:56%; rotate:-4deg">
+          <p>ide minggu ini:</p>
+          <ul>
+            <li>fitur baru SPMB</li>
+            <li>bos level 2</li>
+            <li>beresin portofolio</li>
+          </ul>
+        </div>
+
+        <div class="obj burst" style="--x:13%; --y:20%; rotate:8deg">
+          <span>masih dikerjain</span>
+        </div>
+
+        <div class="obj print" style="--x:72%; --y:24%; rotate:5deg">
+          <div class="print-screen">
+            <span>SchoolCanteen</span>
+            <i></i><i></i><i></i>
+          </div>
+          <p>versi 0.3, masih ada bug di keranjang</p>
+        </div>
+
+        <div class="obj ticket" style="--x:76%; --y:66%; rotate:-7deg">
+          <span>karakter_final_v4.blend</span>
+          <span>612 tris</span>
+        </div>
+
+        <div class="obj dot" style="--x:60%; --y:74%; rotate:-10deg">
+          <span>dari<br />Jakarta</span>
+        </div>
+      </div>
+
+      <p class="hero-meta">
+        {site.role} di {site.city}. Sekarang <time data-clock>--.--</time> WIB.
+      </p>
+      <p class="hero-hint" aria-hidden="true">Barang di meja ini bisa digeser.</p>
+    </section>
+
+    <section class="intro" aria-label="Tentang">
+      <article class="sheet">
+        <p class="sheet-lead">
+          Gua bikin web dan game <mark class="stabilo">yang kerasa dibuat manusia, bukan dicetak dari template.</mark>
+        </p>
+        <div class="sheet-body">
+          <p>
+            Kebanyakan project gua lahir dari masalah kecil di sekitar sekolah: antrean kantin, alur pendaftaran
+            yang bikin bingung, tanaman yang lupa disiram. Sisanya buat main, kebanyakan di Roblox Studio dan Blender.
+          </p>
+          <p>Halaman ini meja kerja gua. Ada yang rapi, ada yang belum.</p>
+        </div>
+      </article>
+    </section>
+
+    <section id="arsip" class="arsip" aria-labelledby="arsip-title">
+      <div class="section-head">
+        <h2 id="arsip-title" class="overprint">Arsip</h2>
+        <p>Project yang udah jalan, diurutkan dari yang paling baru.</p>
+      </div>
+
+      <ul class="arsip-grid">
+        {projects.map((p) => (
+          <li class="card" style={`rotate:${p.tilt}deg`}>
+            <span class="tape" aria-hidden="true"></span>
+            <div class="card-shot">
+              {p.img ? <img src={p.img} alt={`Tampilan ${p.title}`} loading="lazy" /> : <span>screenshot {p.title}</span>}
+            </div>
+            <div class="card-text">
+              <h3>{p.title}</h3>
+              <p>{p.blurb}</p>
+              <p class="card-meta">{p.kind}, {p.year}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="laci" class="laci" aria-labelledby="laci-title">
+      <div class="section-head">
+        <h2 id="laci-title">Isi laci</h2>
+        <p>Alat yang gua pakai dan buat apa. Lempar aja kalau penasaran.</p>
+      </div>
+
+      <div class="laci-box" data-laci>
+        <ul class="tiles">
+          {tools.map(([name, use]) => (
+            <li class="tile"><strong>{name}</strong> <span>{use}</span></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section id="kontak" class="kontak" aria-labelledby="kontak-title">
+      <div class="backcover">
+        <h2 id="kontak-title">Ayo bikin sesuatu bareng.</h2>
+        <p>Project, magang, atau sekadar ngobrolin game. Gua balas dalam dua hari.</p>
+        <a class="mail" href={`mailto:${site.email}`}>Kirim email ke {site.email}</a>
+        <ul class="links">
+          {site.links.map((l) => (
+            <li><a href={l.href} rel="noopener" target="_blank">{l.label}</a></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>{site.name}, {new Date().getFullYear()}. Dibikin pakai Astro, dirapihin pelan-pelan.</p>
+  </footer>
+</Base>
